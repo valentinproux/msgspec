@@ -22,3 +22,20 @@ def test_set_container_on_untracked_struct(race, set_field):
         assert gc.is_tracked(obj)
 
     race(mutate, check, mutators=3, iterations=1_000_000)
+
+
+def test_read_dict_of_untracked_struct(race):
+    """Threads may read the ``__dict__`` of the same new struct at once."""
+    Ex = defstruct("Ex", ["x"], dict=True)
+    shared = [Ex(1)]
+    assert not gc.is_tracked(shared[0])
+
+    def mutate():
+        vars(shared[0])
+
+    def check():
+        shared[0] = obj = Ex(1)
+        vars(obj)
+        assert gc.is_tracked(obj)
+
+    race(mutate, check, mutators=3, iterations=1_000_000)
